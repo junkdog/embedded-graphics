@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use bdf_parser::BdfFont;
-use bdf_to_mono::{Encoding, MonoFontData};
+use bdf_to_mono::{Encoding, MonoFontData, NamedUnicodeBlock, UnicodeBlock};
 use clap::Parser;
 
 #[derive(clap::Parser)]
@@ -14,22 +14,29 @@ struct Args {
     png: Option<PathBuf>,
     #[clap(long, help = "write RAW file")]
     raw: Option<PathBuf>,
-    #[clap(long, help = "encoding", possible_values = &["ascii", "latin1"], default_value = "ascii")]
-    encoding: String,
 }
 
 fn main() {
     let args: Args = Args::parse();
-    let encoding = match args.encoding.as_str() {
-        "ascii" => Encoding::Ascii,
-        "latin1" => Encoding::Latin1,
-        _ => unreachable!(),
-    };
 
     let bdf = std::fs::read(args.bdf_file).expect("couldn't open BDF file");
     let font = BdfFont::parse(&bdf).expect("couldn't parse BDF file");
 
-    let bitmap = MonoFontData::new(&font, encoding).unwrap();
+    use NamedUnicodeBlock::*;
+    let bitmap = MonoFontData::from_unicode_blocks(
+        &font,
+        &[
+            Ascii,
+            Latin1,
+            BlockElements,
+            BoxDrawing,
+            Miscellaneous,
+            BraillePatterns,
+            CurrencySymbols,
+            SymbolsAndArrows,
+        ],
+        &[]
+    ).unwrap();
 
     if let Some(png_file) = &args.png {
         bitmap.save_png(png_file).unwrap();
