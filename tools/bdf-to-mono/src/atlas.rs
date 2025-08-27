@@ -161,19 +161,22 @@ pub struct UnicodeBlock {
 
 impl UnicodeBlock {
     pub fn contains(&self, symbol: char) -> bool {
-        self.range.contains(&symbol)
+        let c = symbol as u32;
+
+        // since blocks are stored in ascending order, we can bail early by
+        // checking the upper bound first
+        c <= *self.range.end() as u32 && c >= *self.range.start() as u32
     }
 
     /// Returns the glyph index for the symbol if it's in this block
     pub fn try_index(&self, symbol: char) -> Option<usize> {
-        if self.range.contains(&symbol) {
+        if self.contains(symbol) {
             let offset = symbol as usize - *self.range.start() as usize;
             Some(self.base_offset as usize + offset)
         } else {
             None
         }
     }
-
     pub fn len(&self) -> usize {
         *self.range.end() as usize - *self.range.start() as usize + 1
     }
